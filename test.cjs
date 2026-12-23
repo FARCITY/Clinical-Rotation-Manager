@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const ctx=vm.createContext({});
+for(const f of ['example.js','app.js','core.js'])vm.runInContext(fs.readFileSync(__dirname+'/'+f,'utf8'),ctx);
+const rows=ctx.parse(fs.readFileSync(__dirname+'/example.csv','utf8'));
+assert.equal(ctx.csv(rows),vm.runInContext('SAMPLE',ctx));
+assert.equal(ctx.parse('a,b\n1,"x,y"')[0].b,'x,y');
+assert.throws(()=>ctx.parse('a,a\n1,2'));
+assert.throws(()=>ctx.parse('a,b\n1'));
+assert.ok(ctx.csv([{a:'=cmd'}]).includes("'=cmd"));
+const fields={area:0,cut:24,idcol:'',find:'',only:'',recruit:'',age:65,limits:'东院:4, 西院:4, 南院:3'};
+ctx.document={getElementById:k=>({value:fields[k],checked:false})};
+const view=ctx.render(rows);
+assert.ok(view.rows.length>0);
+assert.ok(!view.html.includes('NaN'));
+
+assert.equal(view.rows[0].priority,1);
+assert.equal(view.rows.filter(r=>!r.choice).length,1);
+for(const [k,n] of [['东院',4],['西院',4],['南院',3]])assert.ok(view.rows.filter(r=>r.site===k).length<=n);
+assert.throws(()=>ctx.assign([rows[0],rows[0]],[]));
+assert.throws(()=>ctx.assign(rows,[['东院',2]]));
+console.log("PASS Clinical-Rotation-Manager");
